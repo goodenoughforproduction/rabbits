@@ -21,6 +21,8 @@ class TaskStore extends ChangeNotifier {
 
   static const _tasksKey = 'tasks';
   static const doneKey = 'completions';
+  static const _taskableStartKey = 'taskableStart';
+  static const _taskableEndKey = 'taskableEnd';
 
   /// Completion entry for [taskId] on [day]. Shared with the background
   /// notification handler, which writes to preferences directly.
@@ -28,6 +30,18 @@ class TaskStore extends ChangeNotifier {
 
   final SharedPreferences _prefs;
   List<Task> tasks = [];
+
+  /// Hours in which tasks can be done, as minutes after midnight. Hourly
+  /// tasks can use this window. Defaults to 09:00-17:00.
+  int get taskableStart => _prefs.getInt(_taskableStartKey) ?? 9 * 60;
+  int get taskableEnd => _prefs.getInt(_taskableEndKey) ?? 17 * 60;
+
+  Future<void> setTaskableHours(int start, int end) async {
+    await _prefs.setInt(_taskableStartKey, start);
+    await _prefs.setInt(_taskableEndKey, end);
+    notifyListeners();
+  }
+
   Set<String> _done = {};
 
   /// Re-reads preferences, picking up changes made by the background
@@ -38,8 +52,20 @@ class TaskStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<Task> tasksOn(DateTime day) =>
-      tasks.where((t) => t.occursOn(day)).toList();
+  /// Tasks due on [day], earliest time first. Untimed tasks come last.
+  /// Ties keep creation order (List.sort is not stable, so ties use the index).
+  List<Task> tasksOn(DateTime day) {
+    final due = [
+      for (var i = 0; i < tasks.length; i++)
+        if (tasks[i].occursOn(day)) (i, tasks[i]),
+    ];
+    int key(Task t) => t.sortKey(day, taskableStart, taskableEnd);
+    due.sort((a, b) {
+      final c = key(a.$2).compareTo(key(b.$2));
+      return c != 0 ? c : a.$1.compareTo(b.$1);
+    });
+    return [for (final e in due) e.$2];
+  }
 
   bool isDoneKey(String key) => _done.contains(key);
 

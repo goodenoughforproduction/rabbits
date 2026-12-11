@@ -1,0 +1,175 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models.dart';
+import '../reminders.dart';
+import '../store.dart';
+import 'manage_tasks_page.dart';
+import 'settings_page.dart';
+import 'task_flow/details_page.dart';
+import 'task_flow/task_flow.dart';
+
+String _title(int offset, DateTime d) {
+  final label = switch (offset) {
+    0 => 'Today',
+    1 => 'Tomorrow',
+    -1 => 'Yesterday',
+    _ => weekdayNames[d.weekday - 1],
+  };
+  return '$label, ${monthNames[d.month - 1]} ${d.day}';
+}
+
+/// Pages are days. Page [_origin] is today.
+/// Swiping left goes forward a day, swiping right goes back.
+class DayPager extends StatefulWidget {
+  const DayPager({super.key, required this.store, required this.reminders});
+  final TaskStore store;
+  final Reminders reminders;
+
+  @override
+  State<DayPager> createState() => _DayPagerState();
+}
+
+class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
+  static const _origin = 10000;
+  late DateTime _today = dateOnly(DateTime.now());
+  late final PageController _controller = PageController(initialPage: _origin);
+  int _page = _origin;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Re-anchor "today" if the app was resumed on a later date.
+    if (state == AppLifecycleState.resumed) {
+      // Notification actions may have marked tasks done while we were away.
+      widget.store.reload();
+      final now = dateOnly(DateTime.now());
+      if (now != _today) setState(() => _today = now);
+    }
+  }
+
+  DateTime _dayFor(int page) =>
+      DateTime(_today.year, _today.month, _today.day + (page - _origin));
+
+  /// Opens the new/edit task flow. The flow saves the task itself.
+  Future<void> _edit([Task? task]) async {
+    final flow = TaskFlow(
+      store: widget.store,
+      reminders: widget.reminders,
+      defaultStart: _dayFor(_page),
+      existing: task,
+    );
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => TaskDetailsPage(flow: flow)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final offset = _page - _origin;
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: Text(_title(offset, _dayFor(_page))),
+        actions: [
+          if (offset != 0)
+            IconButton(
+              tooltip: 'Back to today',
+              icon: const Icon(Icons.today),
+              onPressed: () => _controller.animateToPage(
+                _origin,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+              ),
+            ),
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SettingsPage(store: widget.store),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Manage tasks',
+            icon: const Icon(Icons.list_alt),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ManageTasks(store: widget.store, onEdit: _edit),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: PageView.builder(
+        controller: _controller,
+        onPageChanged: (p) => setState(() => _page = p),
+        itemBuilder: (context, page) =>
+            DayList(store: widget.store, day: _dayFor(page)),
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'New task',
+        onPressed: _edit,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class DayList extends StatelessWidget {
+  const DayList({super.key, required this.store, required this.day});
+  final TaskStore store;
+  final DateTime day;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final tasks = store.tasksOn(day);
+        // Only today's tasks can be checked or unchecked.
+        final editable = day == dateOnly(DateTime.now());
+        if (tasks.isEmpty) {
+          return const Center(child: Text('Nothing scheduled'));
+        }
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 88),
+          children: [
+            for (final t in tasks)
+              CheckboxListTile(
+                key: ValueKey('${t.id}|${dayKey(day)}'),
+                value: store.isDone(t, day),
+                onChanged: editable
+                    ? (v) => store.setDone(t, day, v ?? false)
+                    : null,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: Text(
+                  t.title,
+                  style: store.isDone(t, day)
+                      ? const TextStyle(decoration: TextDecoration.lineThrough)
+                      : null,
+                ),
+                subtitle: Text(
+                  t.description.isEmpty
+                      ? t.repeatLabel
+                      : '${t.description}\n${t.repeatLabel}',
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}

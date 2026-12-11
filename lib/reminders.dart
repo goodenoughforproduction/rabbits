@@ -92,8 +92,18 @@ int _idFor(String taskId, String day) {
   return h & 0x3fffffff;
 }
 
-String _payload(Task t, String day) =>
-    jsonEncode({'t': t.id, 'd': day, 'n': t.title});
+/// [minutes] is the reminder time of day. A task can notify several times a
+/// day (hourly tasks), so it is part of the id and the payload.
+String _payload(Task t, String day, int minutes) => jsonEncode({
+  't': t.id,
+  'd': day,
+  'm': minutes,
+  'n': t.title,
+  'b': t.description,
+});
+
+int _idForOccurrence(String taskId, String day, int minutes) =>
+    _idFor(taskId, '$day@$minutes');
 
 Future<AndroidScheduleMode> _scheduleMode(
   FlutterLocalNotificationsPlugin plugin,
@@ -121,7 +131,7 @@ Future<void> _handleResponse(NotificationResponse r, TaskStore? store) async {
   final taskId = data['t'] as String;
   final day = data['d'] as String;
   final plugin = FlutterLocalNotificationsPlugin();
-  final id = _idFor(taskId, day);
+  final id = _idForOccurrence(taskId, day, (data['m'] as int?) ?? 0);
 
   if (action == _doneAction) {
     if (store != null) {
@@ -148,7 +158,9 @@ Future<void> _handleResponse(NotificationResponse r, TaskStore? store) async {
     notificationDetails: _details,
     androidScheduleMode: await _scheduleMode(plugin),
     title: data['n'] as String?,
-    body: 'Reminder',
+    body: (data['b'] as String?)?.isNotEmpty == true
+        ? data['b'] as String
+        : 'Reminder',
     payload: raw,
   );
 }
@@ -247,36 +259,41 @@ class Reminders {
     }
 
     final now = tz.TZDateTime.now(tz.local);
-    final due = <(tz.TZDateTime, Task, String)>[];
+    final due = <(tz.TZDateTime, Task, String, int)>[];
     for (var i = 0; i <= _horizonDays; i++) {
       final day = DateTime(now.year, now.month, now.day + i);
       final key = dayKey(day);
       for (final t in store.tasksOn(day)) {
-        final m = t.reminderMinutes;
-        if (m == null || store.isDone(t, day)) continue;
-        final at = tz.TZDateTime(
-          tz.local,
-          day.year,
-          day.month,
-          day.day,
-          m ~/ 60,
-          m % 60,
-        );
-        if (at.isAfter(now)) due.add((at, t, key));
+        if (store.isDone(t, day)) continue;
+        for (final m in t.reminderTimes(
+          day,
+          store.taskableStart,
+          store.taskableEnd,
+        )) {
+          final at = tz.TZDateTime(
+            tz.local,
+            day.year,
+            day.month,
+            day.day,
+            m ~/ 60,
+            m % 60,
+          );
+          if (at.isAfter(now)) due.add((at, t, key, m));
+        }
       }
     }
     due.sort((a, b) => a.$1.compareTo(b.$1));
 
     final mode = await _scheduleMode(_plugin);
-    for (final (at, t, key) in due.take(_maxScheduled)) {
+    for (final (at, t, key, m) in due.take(_maxScheduled)) {
       await _plugin.zonedSchedule(
-        id: _idFor(t.id, key),
+        id: _idForOccurrence(t.id, key, m),
         scheduledDate: at,
         notificationDetails: _details,
         androidScheduleMode: mode,
         title: t.title,
-        body: 'Reminder',
-        payload: _payload(t, key),
+        body: t.description.isEmpty ? 'Reminder' : t.description,
+        payload: _payload(t, key, m),
       );
     }
   }
