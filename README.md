@@ -29,7 +29,11 @@ release.
 
 Without secrets, the APK is signed with the debug key. It installs, but that
 key changes on each CI run, so a phone cannot update from one release to the
-next. For stable signing, add these repository secrets:
+next. For stable signing, add these secrets to the `prd` environment
+(Settings > Environments > prd > Environment secrets). The release job runs in
+that environment, so repository-level secrets with the same names are not
+needed. If `prd` restricts deployment branches, allow `releases/*`. Required
+reviewers, if set, must approve each release before the build starts.
 
 | Secret | Value |
 |---|---|
