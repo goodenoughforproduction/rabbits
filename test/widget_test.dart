@@ -247,6 +247,10 @@ void main() {
   testWidgets('new task flow: title gates frequency, then saves', (
     tester,
   ) async {
+    // Tall screen so the lazy list builds every frequency card.
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     final store = TaskStore(await SharedPreferences.getInstance());
     await tester.pumpWidget(
