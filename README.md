@@ -1,17 +1,44 @@
 # rabbits
 
-A new Flutter project.
+A local-first Flutter app that tracks recurring tasks. No login. Data stays on
+the device.
 
-## Getting Started
+## Releasing
 
-This project is a starting point for a Flutter application.
+Push a branch named `releases/<semver>`:
 
-A few resources to get you started if this is your first Flutter project:
+```sh
+git checkout -b releases/1.4.0
+git push -u origin releases/1.4.0
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+The `Release` workflow (`.github/workflows/release.yml`) then:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. Checks the name is a valid [semver](https://semver.org). Anything else
+   fails the run.
+2. Runs `flutter analyze` and `flutter test`.
+3. Builds a release APK with that version as its version name.
+4. Creates the GitHub release `v1.4.0` and attaches `rabbits-1.4.0.apk` and its
+   SHA-256 checksum.
+
+A version with a pre-release part, such as `1.4.0-rc.1`, is published as a
+pre-release. Pushing to the same branch again rebuilds and replaces the
+release.
+
+### Signing
+
+Without secrets, the APK is signed with the debug key. It installs, but that
+key changes on each CI run, so a phone cannot update from one release to the
+next. For stable signing, add these repository secrets:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | The keystore file, base64 encoded: `base64 -w0 release.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+Create a keystore with
+`keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`.
+Keep it out of the repository and back it up. Losing it means users cannot
+update the app.
