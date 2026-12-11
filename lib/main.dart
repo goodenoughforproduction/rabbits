@@ -26,12 +26,16 @@ class RabbitsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Rabbits',
-      theme: buildBrutalTheme(),
-      themeMode: ThemeMode.light,
-      home: DayPager(store: store, reminders: reminders),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: store.themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'Rabbits',
+        theme: buildBrutalTheme(Brutal.light),
+        darkTheme: buildBrutalTheme(Brutal.dark),
+        themeMode: mode,
+        home: DayPager(store: store, reminders: reminders),
+      ),
     );
   }
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Same as light: the app has one neobrutalist theme. -->
-    <color name="widget_background">#FFD93D</color>
-    <color name="widget_text">#111111</color>
-    <color name="widget_border">#111111</color>
+    <!-- Sanzo Wada combination 276: Seashell Pink on a lifted Black. -->
+    <color name="widget_background">#1C1F21</color>
+    <color name="widget_text">#FDD4BD</color>
+    <color name="widget_border">#FDD4BD</color>
 </resources>

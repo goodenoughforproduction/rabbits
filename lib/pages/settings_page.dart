@@ -4,8 +4,9 @@ import '../models.dart';
 import '../store.dart';
 import 'task_flow/task_flow.dart' show pickTime;
 
-/// App settings. Only "Taskable hours" for now: the window of the day in which
-/// tasks can be done. Hourly tasks can use it as their time window.
+/// App settings: the appearance (system, light or dark) and "Taskable hours",
+/// the window of the day in which tasks can be done. Hourly tasks can use it
+/// as their time window.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.store});
   final TaskStore store;
@@ -18,6 +19,34 @@ class SettingsPage extends StatelessWidget {
         listenable: store,
         builder: (context, _) => ListView(
           children: [
+            const ListTile(title: Text('Appearance')),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: ValueListenableBuilder<ThemeMode>(
+                valueListenable: store.themeMode,
+                builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      icon: Icon(Icons.brightness_auto),
+                      label: Text('System'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      icon: Icon(Icons.light_mode_outlined),
+                      label: Text('Light'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      icon: Icon(Icons.dark_mode_outlined),
+                      label: Text('Dark'),
+                    ),
+                  ],
+                  selected: {mode},
+                  onSelectionChanged: (s) => store.setThemeMode(s.first),
+                ),
+              ),
+            ),
             const ListTile(
               title: Text('Taskable hours'),
               subtitle: Text(

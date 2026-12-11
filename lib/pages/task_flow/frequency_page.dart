@@ -71,12 +71,9 @@ class FrequencyPage extends StatelessWidget {
           for (final (kind, title, subtitle, builder) in options)
             BrutalCard(
               margin: const EdgeInsets.fromLTRB(0, 0, 4, 16),
-              color: current == kind ? Brutal.blue : Brutal.surface,
+              color: current == kind ? Brutal.of(context).select : null,
               child: ListTile(
-                title: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                title: Text(title, style: Brutal.cardTitle),
                 subtitle: Text(subtitle),
                 trailing: const Icon(Icons.arrow_forward, size: 28),
                 onTap: () =>

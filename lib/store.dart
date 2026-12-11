@@ -23,6 +23,7 @@ class TaskStore extends ChangeNotifier {
   static const doneKey = 'completions';
   static const _taskableStartKey = 'taskableStart';
   static const _taskableEndKey = 'taskableEnd';
+  static const _themeModeKey = 'themeMode';
 
   /// Completion entry for [taskId] on [day]. Shared with the background
   /// notification handler, which writes to preferences directly.
@@ -30,6 +31,19 @@ class TaskStore extends ChangeNotifier {
 
   final SharedPreferences _prefs;
   List<Task> tasks = [];
+
+  /// Light, dark, or follow the system. Kept apart from the store's own
+  /// notifications so changing it rebuilds only the app, and a task toggle
+  /// does not.
+  late final ValueNotifier<ThemeMode> themeMode = ValueNotifier(
+    ThemeMode.values.asNameMap()[_prefs.getString(_themeModeKey)] ??
+        ThemeMode.system,
+  );
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    themeMode.value = mode;
+    await _prefs.setString(_themeModeKey, mode.name);
+  }
 
   /// Hours in which tasks can be done, as minutes after midnight. Hourly
   /// tasks can use this window. Defaults to 09:00-17:00.
