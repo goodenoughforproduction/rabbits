@@ -151,7 +151,7 @@ class DayList extends StatelessWidget {
           children: [
             for (final t in tasks)
               BrutalCard(
-                color: store.isDone(t, day) ? Brutal.green : Brutal.surface,
+                color: store.isDone(t, day) ? Brutal.of(context).done : null,
                 child: CheckboxListTile(
                   key: ValueKey('${t.id}|${dayKey(day)}'),
                   value: store.isDone(t, day),
@@ -161,7 +161,7 @@ class DayList extends StatelessWidget {
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(
                     t.title,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    style: Brutal.cardTitle.copyWith(
                       decoration: store.isDone(t, day)
                           ? TextDecoration.lineThrough
                           : null,

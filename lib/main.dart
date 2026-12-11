@@ -29,8 +29,9 @@ class RabbitsApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Rabbits',
-      theme: buildBrutalTheme(),
-      themeMode: ThemeMode.light,
+      theme: buildBrutalTheme(Brutal.light),
+      darkTheme: buildBrutalTheme(Brutal.dark),
+      themeMode: ThemeMode.system,
       home: DayPager(store: store, reminders: reminders),
     );
   }

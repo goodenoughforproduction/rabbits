@@ -27,10 +27,7 @@ class WeeklyChoicePage extends StatelessWidget {
             BrutalCard(
               margin: const EdgeInsets.fromLTRB(0, 0, 4, 16),
               child: ListTile(
-                title: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                title: Text(title, style: Brutal.cardTitle),
                 subtitle: Text(subtitle),
                 trailing: const Icon(Icons.arrow_forward, size: 28),
                 onTap: () => Navigator.of(context).push(

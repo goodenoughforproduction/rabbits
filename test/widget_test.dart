@@ -4,6 +4,7 @@ import 'package:rabbits/main.dart';
 import 'package:rabbits/models.dart';
 import 'package:rabbits/reminders.dart';
 import 'package:rabbits/store.dart';
+import 'package:rabbits/theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -350,5 +351,51 @@ void main() {
       tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
       isFalse,
     );
+  });
+
+  group('dark mode', () {
+    double luminance(Color c) => c.computeLuminance();
+    double contrast(Color a, Color b) {
+      final hi = luminance(a) > luminance(b) ? a : b;
+      final lo = hi == a ? b : a;
+      return (luminance(hi) + 0.05) / (luminance(lo) + 0.05);
+    }
+
+    test('both palettes keep text readable (WCAG AA, 4.5:1)', () {
+      for (final p in [Brutal.light, Brutal.dark]) {
+        expect(contrast(p.ink, p.paper), greaterThanOrEqualTo(4.5));
+        expect(contrast(p.ink, p.surface), greaterThanOrEqualTo(4.5));
+        for (final fill in [p.appBar, p.action, p.select, p.done]) {
+          expect(contrast(p.onAccent, fill), greaterThanOrEqualTo(4.5));
+        }
+        expect(contrast(p.error, p.paper), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    testWidgets('follows the system brightness', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final store = TaskStore(await SharedPreferences.getInstance());
+      await store.save(
+        Task(
+          id: '1',
+          title: 'Water plants',
+          kind: RepeatKind.daily,
+          startDate: dateOnly(DateTime.now()),
+        ),
+      );
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+      Future<Brutal> pumpWith(Brightness b) async {
+        tester.platformDispatcher.platformBrightnessTestValue = b;
+        await tester.pumpWidget(
+          RabbitsApp(store: store, reminders: Reminders.disabled()),
+        );
+        await tester.pumpAndSettle();
+        return Brutal.of(tester.element(find.byType(Scaffold).first));
+      }
+
+      expect((await pumpWith(Brightness.dark)).paper, Brutal.dark.paper);
+      expect((await pumpWith(Brightness.light)).paper, Brutal.light.paper);
+    });
   });
 }
