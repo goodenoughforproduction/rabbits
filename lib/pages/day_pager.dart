@@ -144,7 +144,28 @@ class DayList extends StatelessWidget {
         // Only today's tasks can be checked or unchecked.
         final editable = day == dateOnly(DateTime.now());
         if (tasks.isEmpty) {
-          return const Center(child: Text('Nothing scheduled'));
+          return Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BrutalCard(
+                    margin: const EdgeInsets.fromLTRB(0, 0, 4, 20),
+                    child: Image.asset(
+                      'assets/branding/rabbits_logo.jpeg',
+                      width: 160,
+                      height: 160,
+                      semanticLabel: 'Rabbits logo',
+                    ),
+                  ),
+                  Text(
+                    'Nothing scheduled',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ),
+          );
         }
         return ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 96),

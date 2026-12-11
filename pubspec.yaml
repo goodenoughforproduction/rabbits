@@ -51,6 +51,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -62,6 +63,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/branding/rabbits_logo.jpeg
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -93,3 +97,27 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Generates the launcher icons for every platform:
+#   dart run flutter_launcher_icons
+# Android uses an adaptive icon. The foreground is the logo scaled into the
+# safe zone, on the logo's own background color.
+flutter_launcher_icons:
+  image_path: assets/branding/icon.png
+  android: true
+  adaptive_icon_background: "#F2F2ED"
+  adaptive_icon_foreground: assets/branding/icon_foreground.png
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: assets/branding/icon.png
+    background_color: "#F2F2ED"
+    theme_color: "#FFD93D"
+  windows:
+    generate: true
+    image_path: assets/branding/icon.png
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: assets/branding/icon.png
