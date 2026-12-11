@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rabbits/main.dart';
 import 'package:rabbits/models.dart';
+import 'package:rabbits/reminders.dart';
 import 'package:rabbits/store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,6 +32,16 @@ void main() {
     expect(daily.occursOn(DateTime(2025, 1, 12)), isFalse); // Sunday
     expect(decodeTasks(encodeTasks([daily])).single.skipWeekends, isTrue);
 
+    final r = Task(
+      id: 'r',
+      title: 'r',
+      kind: RepeatKind.daily,
+      startDate: start,
+      reminderMinutes: 485,
+    );
+    expect(decodeTasks(encodeTasks([r])).single.reminderMinutes, 485);
+    expect(r.repeatLabel, 'Every day · 08:05');
+
     final mw = Task(
       id: 'b',
       title: 'b',
@@ -55,7 +66,9 @@ void main() {
         startDate: dateOnly(DateTime.now()).subtract(const Duration(days: 5)),
       ),
     );
-    await tester.pumpWidget(RabbitsApp(store: store));
+    await tester.pumpWidget(
+      RabbitsApp(store: store, reminders: Reminders.disabled()),
+    );
     expect(find.textContaining('Today'), findsOneWidget);
     expect(find.text('Water plants'), findsOneWidget);
     await tester.tap(find.byType(CheckboxListTile));

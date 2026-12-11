@@ -2,26 +2,33 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
+import 'reminders.dart';
 import 'store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(RabbitsApp(store: TaskStore(prefs)));
+  final store = TaskStore(prefs);
+  final reminders = Reminders();
+  runApp(RabbitsApp(store: store, reminders: reminders));
+  // After the first frame so a slow notification setup can't delay startup.
+  await reminders.init(store);
 }
 
 class RabbitsApp extends StatelessWidget {
-  const RabbitsApp({super.key, required this.store});
+  const RabbitsApp({super.key, required this.store, required this.reminders});
   final TaskStore store;
+  final Reminders reminders;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      debugShowCheckedModeBanner: false,
       title: 'Rabbits',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),
-      home: DayPager(store: store),
+      home: DayPager(store: store, reminders: reminders),
     );
   }
 }
@@ -63,8 +70,9 @@ String _title(int offset, DateTime d) {
 /// Pages are days. Page [_origin] is today.
 /// Swiping left goes forward a day, swiping right goes back.
 class DayPager extends StatefulWidget {
-  const DayPager({super.key, required this.store});
+  const DayPager({super.key, required this.store, required this.reminders});
   final TaskStore store;
+  final Reminders reminders;
 
   @override
   State<DayPager> createState() => _DayPagerState();
@@ -93,6 +101,8 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Re-anchor "today" if the app was resumed on a later date.
     if (state == AppLifecycleState.resumed) {
+      // Notification actions may have marked tasks done while we were away.
+      widget.store.reload();
       final now = dateOnly(DateTime.now());
       if (now != _today) setState(() => _today = now);
     }
@@ -104,7 +114,11 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
   Future<void> _edit([Task? task]) async {
     final result = await Navigator.of(context).push<Task>(
       MaterialPageRoute(
-        builder: (_) => TaskEditor(task: task, defaultStart: _dayFor(_page)),
+        builder: (_) => TaskEditor(
+          task: task,
+          defaultStart: _dayFor(_page),
+          reminders: widget.reminders,
+        ),
       ),
     );
     if (result != null) await widget.store.save(result);
@@ -252,9 +266,15 @@ class ManageTasks extends StatelessWidget {
 }
 
 class TaskEditor extends StatefulWidget {
-  const TaskEditor({super.key, this.task, required this.defaultStart});
+  const TaskEditor({
+    super.key,
+    this.task,
+    required this.defaultStart,
+    required this.reminders,
+  });
   final Task? task;
   final DateTime defaultStart;
+  final Reminders reminders;
 
   @override
   State<TaskEditor> createState() => _TaskEditorState();
@@ -266,6 +286,7 @@ class _TaskEditorState extends State<TaskEditor> {
   late final Set<int> _weekdays = {...?widget.task?.weekdays};
   late int _interval = widget.task?.interval ?? 2;
   late bool _skipWeekends = widget.task?.skipWeekends ?? false;
+  late int? _reminder = widget.task?.reminderMinutes;
   late DateTime _start = widget.task?.startDate ?? widget.defaultStart;
 
   @override
@@ -278,7 +299,9 @@ class _TaskEditorState extends State<TaskEditor> {
       _title.text.trim().isNotEmpty &&
       (_kind != RepeatKind.weekdays || _weekdays.isNotEmpty);
 
-  void _submit() {
+  Future<void> _submit() async {
+    if (_reminder != null) await widget.reminders.requestPermissions();
+    if (!mounted) return;
     Navigator.of(context).pop(
       Task(
         id: widget.task?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
@@ -288,6 +311,7 @@ class _TaskEditorState extends State<TaskEditor> {
         weekdays: _kind == RepeatKind.weekdays ? _weekdays : const {},
         interval: _kind == RepeatKind.everyNDays ? _interval : 1,
         skipWeekends: _kind != RepeatKind.weekdays && _skipWeekends,
+        reminderMinutes: _reminder,
       ),
     );
   }
@@ -373,6 +397,32 @@ class _TaskEditorState extends State<TaskEditor> {
               title: const Text('Skip weekends'),
               value: _skipWeekends,
               onChanged: (v) => setState(() => _skipWeekends = v),
+            ),
+          if (widget.reminders.supported)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.notifications_outlined),
+              title: const Text('Reminder'),
+              subtitle: Text(
+                _reminder == null ? 'Off' : formatMinutes(_reminder!),
+              ),
+              trailing: _reminder == null
+                  ? null
+                  : IconButton(
+                      tooltip: 'Remove reminder',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() => _reminder = null),
+                    ),
+              onTap: () async {
+                final r = _reminder ?? 9 * 60;
+                final t = await showTimePicker(
+                  context: context,
+                  initialTime: TimeOfDay(hour: r ~/ 60, minute: r % 60),
+                );
+                if (t != null) {
+                  setState(() => _reminder = t.hour * 60 + t.minute);
+                }
+              },
             ),
           const SizedBox(height: 16),
           ListTile(

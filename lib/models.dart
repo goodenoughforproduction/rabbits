@@ -15,6 +15,9 @@ int daysBetween(DateTime a, DateTime b) => DateTime.utc(
   b.day,
 ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
 
+String formatMinutes(int m) =>
+    '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
+
 enum RepeatKind { daily, weekdays, everyNDays }
 
 class Task {
@@ -26,6 +29,7 @@ class Task {
     this.weekdays = const {},
     this.interval = 1,
     this.skipWeekends = false,
+    this.reminderMinutes,
   });
 
   final String id;
@@ -43,6 +47,9 @@ class Task {
 
   /// Never occurs on Saturday or Sunday. Ignored when [kind] is weekdays.
   final bool skipWeekends;
+
+  /// Reminder time as minutes after midnight, or null for no reminder.
+  final int? reminderMinutes;
 
   bool occursOn(DateTime day) {
     final d = dateOnly(day);
@@ -64,10 +71,13 @@ class Task {
   }
 
   String get repeatLabel {
-    final base = _baseLabel;
-    return skipWeekends && kind != RepeatKind.weekdays
-        ? '$base, skip weekends'
-        : base;
+    var label = _baseLabel;
+    if (skipWeekends && kind != RepeatKind.weekdays) {
+      label += ', skip weekends';
+    }
+    final r = reminderMinutes;
+    if (r != null) label += ' · ${formatMinutes(r)}';
+    return label;
   }
 
   String get _baseLabel {
@@ -91,6 +101,7 @@ class Task {
     'weekdays': weekdays.toList(),
     'interval': interval,
     'skipWeekends': skipWeekends,
+    'reminder': reminderMinutes,
   };
 
   factory Task.fromJson(Map<String, dynamic> j) => Task(
@@ -101,6 +112,7 @@ class Task {
     weekdays: ((j['weekdays'] as List?) ?? const []).cast<int>().toSet(),
     interval: (j['interval'] as int?) ?? 1,
     skipWeekends: (j['skipWeekends'] as bool?) ?? false,
+    reminderMinutes: j['reminder'] as int?,
   );
 }
 
