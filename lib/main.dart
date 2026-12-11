@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'home_screen_widget.dart';
 import 'models.dart';
 import 'reminders.dart';
 import 'store.dart';
@@ -11,6 +12,8 @@ Future<void> main() async {
   final store = TaskStore(prefs);
   final reminders = Reminders();
   runApp(RabbitsApp(store: store, reminders: reminders));
+  store.addListener(() => syncHomeWidget(store));
+  syncHomeWidget(store);
   // After the first frame so a slow notification setup can't delay startup.
   await reminders.init(store);
 }

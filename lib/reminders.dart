@@ -51,6 +51,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'home_screen_widget.dart';
 import 'models.dart';
 import 'store.dart';
 
@@ -132,6 +133,7 @@ Future<void> _handleResponse(NotificationResponse r, TaskStore? store) async {
       final done = (prefs.getStringList(TaskStore.doneKey) ?? []).toSet()
         ..add(TaskStore.completionKey(taskId, day));
       await prefs.setStringList(TaskStore.doneKey, done.toList());
+      await syncHomeWidget(TaskStore(prefs));
     }
     // The shown notification is dismissed by the action itself. This clears
     // any pending snooze of the same occurrence.
