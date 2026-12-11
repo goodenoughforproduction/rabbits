@@ -397,5 +397,39 @@ void main() {
       expect((await pumpWith(Brightness.dark)).paper, Brutal.dark.paper);
       expect((await pumpWith(Brightness.light)).paper, Brutal.light.paper);
     });
+
+    testWidgets('the setting overrides the system and is remembered', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final store = TaskStore(prefs);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      // The phone is in light mode.
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+      await tester.pumpWidget(
+        RabbitsApp(store: store, reminders: Reminders.disabled()),
+      );
+      Brutal current() =>
+          Brutal.of(tester.element(find.byType(Scaffold).first));
+      expect(current().paper, Brutal.light.paper);
+
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      expect(current().paper, Brutal.dark.paper);
+
+      // A new store reads what was saved.
+      expect(TaskStore(prefs).themeMode.value, ThemeMode.dark);
+
+      await tester.tap(find.text('Light'));
+      await tester.pumpAndSettle();
+      expect(current().paper, Brutal.light.paper);
+      await tester.tap(find.text('System'));
+      await tester.pumpAndSettle();
+      expect(store.themeMode.value, ThemeMode.system);
+      expect(current().paper, Brutal.light.paper);
+    });
   });
 }
