@@ -10,16 +10,20 @@ on:
       - 'releases/*'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  release:
+  # Validates the branch name before anything that needs approval or secrets.
+  version:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     env:
       # Branch names are user input. They reach scripts only through env vars
       # and only after the semver check below.
@@ -43,6 +47,17 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
+  release:
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # The signing secrets are environment secrets (Settings > Environments >
+    # prd). Any protection rules on that environment, such as required
+    # reviewers or allowed branches, apply to this job.
+    environment: prd
+    permissions:
+      contents: write
+    steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
@@ -93,13 +108,13 @@ jobs:
       # an update. The run number does.
       - name: Build APK
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: flutter build apk --release --build-name="$VERSION" --build-number="${{ github.run_number }}"
 
       - name: Name the APK and write its checksum
         id: apk
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/rabbits-${VERSION}.apk"
@@ -109,8 +124,8 @@ jobs:
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
           APK: ${{ steps.apk.outputs.path }}
         run: |
           tag="v${VERSION}"
