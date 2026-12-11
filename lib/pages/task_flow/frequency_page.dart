@@ -6,6 +6,7 @@ import 'daily_page.dart';
 import 'hourly_page.dart';
 import 'monthly_page.dart';
 import 'once_page.dart';
+import '../../theme.dart';
 import 'task_flow.dart';
 import 'weekly_pages.dart';
 
@@ -68,27 +69,19 @@ class FrequencyPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           for (final (kind, title, subtitle, builder) in options)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
-                margin: EdgeInsets.zero,
-                shape: current == kind
-                    ? RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(
-                          color: Theme.of(context).colorScheme.primary,
-                          width: 2,
-                        ),
-                      )
-                    : null,
-                child: ListTile(
-                  title: Text(title),
-                  subtitle: Text(subtitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () =>
-                      Navigator.of(context)
-                          .push(MaterialPageRoute(builder: builder)),
+            BrutalCard(
+              margin: const EdgeInsets.fromLTRB(0, 0, 4, 16),
+              color: current == kind ? Brutal.blue : Brutal.surface,
+              child: ListTile(
+                title: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
+                subtitle: Text(subtitle),
+                trailing: const Icon(Icons.arrow_forward, size: 28),
+                onTap: () =>
+                    Navigator.of(context)
+                        .push(MaterialPageRoute(builder: builder)),
               ),
             ),
         ],

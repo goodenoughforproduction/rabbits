@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_background">#2B2930</color>
-    <color name="widget_text">#E6E0E9</color>
+    <!-- Same as light: the app has one neobrutalist theme. -->
+    <color name="widget_background">#FFD93D</color>
+    <color name="widget_text">#111111</color>
+    <color name="widget_border">#111111</color>
 </resources>

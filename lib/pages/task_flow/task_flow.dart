@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models.dart';
 import '../../reminders.dart';
 import '../../store.dart';
+import '../../theme.dart';
 
 /// State shared by the pages of the new/edit task flow:
 /// details -> frequency -> schedule page(s).
@@ -61,6 +62,9 @@ class FlowScaffold extends StatelessWidget {
   final String buttonLabel;
   final VoidCallback? onPressed;
 
+  Widget _shadowIfEnabled(Widget button) =>
+      onPressed == null ? button : BrutalShadow(child: button);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,12 +79,11 @@ class FlowScaffold extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 16, 20, 20),
               child: SizedBox(
                 width: double.infinity,
-                child: FilledButton(
-                  onPressed: onPressed,
-                  child: Text(buttonLabel),
+                child: _shadowIfEnabled(
+                  FilledButton(onPressed: onPressed, child: Text(buttonLabel)),
                 ),
               ),
             ),

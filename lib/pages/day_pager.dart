@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../reminders.dart';
 import '../store.dart';
+import '../theme.dart';
 import 'manage_tasks_page.dart';
 import 'settings_page.dart';
 import 'task_flow/details_page.dart';
@@ -80,7 +81,6 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
     final offset = _page - _origin;
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: Text(_title(offset, _dayFor(_page))),
         actions: [
           if (offset != 0)
@@ -119,10 +119,12 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
         itemBuilder: (context, page) =>
             DayList(store: widget.store, day: _dayFor(page)),
       ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'New task',
-        onPressed: _edit,
-        child: const Icon(Icons.add),
+      floatingActionButton: BrutalShadow(
+        child: FloatingActionButton(
+          tooltip: 'New task',
+          onPressed: _edit,
+          child: const Icon(Icons.add, size: 30),
+        ),
       ),
     );
   }
@@ -145,26 +147,32 @@ class DayList extends StatelessWidget {
           return const Center(child: Text('Nothing scheduled'));
         }
         return ListView(
-          padding: const EdgeInsets.only(bottom: 88),
+          padding: const EdgeInsets.only(top: 8, bottom: 96),
           children: [
             for (final t in tasks)
-              CheckboxListTile(
-                key: ValueKey('${t.id}|${dayKey(day)}'),
-                value: store.isDone(t, day),
-                onChanged: editable
-                    ? (v) => store.setDone(t, day, v ?? false)
-                    : null,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(
-                  t.title,
-                  style: store.isDone(t, day)
-                      ? const TextStyle(decoration: TextDecoration.lineThrough)
+              BrutalCard(
+                color: store.isDone(t, day) ? Brutal.green : Brutal.surface,
+                child: CheckboxListTile(
+                  key: ValueKey('${t.id}|${dayKey(day)}'),
+                  value: store.isDone(t, day),
+                  onChanged: editable
+                      ? (v) => store.setDone(t, day, v ?? false)
                       : null,
-                ),
-                subtitle: Text(
-                  t.description.isEmpty
-                      ? t.repeatLabel
-                      : '${t.description}\n${t.repeatLabel}',
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    t.title,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      decoration: store.isDone(t, day)
+                          ? TextDecoration.lineThrough
+                          : null,
+                      decorationThickness: 3,
+                    ),
+                  ),
+                  subtitle: Text(
+                    t.description.isEmpty
+                        ? t.repeatLabel
+                        : '${t.description}\n${t.repeatLabel}',
+                  ),
                 ),
               ),
           ],

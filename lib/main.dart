@@ -5,6 +5,7 @@ import 'home_screen_widget.dart';
 import 'pages/day_pager.dart';
 import 'reminders.dart';
 import 'store.dart';
+import 'theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,9 +29,8 @@ class RabbitsApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Rabbits',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: buildBrutalTheme(),
+      themeMode: ThemeMode.light,
       home: DayPager(store: store, reminders: reminders),
     );
   }

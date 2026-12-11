@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models.dart';
+import '../../theme.dart';
 import 'task_flow.dart';
 
 enum WeeklyPattern { weekDays, weekends, custom }
@@ -23,19 +24,19 @@ class WeeklyChoicePage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           for (final (pattern, title, subtitle) in options)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Card(
-                margin: EdgeInsets.zero,
-                child: ListTile(
-                  title: Text(title),
-                  subtitle: Text(subtitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          WeeklyConfigPage(flow: flow, pattern: pattern),
-                    ),
+            BrutalCard(
+              margin: const EdgeInsets.fromLTRB(0, 0, 4, 16),
+              child: ListTile(
+                title: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(subtitle),
+                trailing: const Icon(Icons.arrow_forward, size: 28),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        WeeklyConfigPage(flow: flow, pattern: pattern),
                   ),
                 ),
               ),
