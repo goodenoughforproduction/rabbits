@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/branding/rabbits_logo.jpeg" alt="Rabbits logo" width="160">
+</p>
+
 # rabbits
 
 A local-first Flutter app that tracks recurring tasks. No login. Data stays on
@@ -46,3 +50,16 @@ Create a keystore with
 `keytool -genkey -v -keystore release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`.
 Keep it out of the repository and back it up. Losing it means users cannot
 update the app.
+
+## Branding
+
+The logo is `assets/branding/rabbits_logo.jpeg`. The icons for every platform
+come from it. To change the logo, replace the files in `assets/branding` and run:
+
+```sh
+dart run flutter_launcher_icons
+```
+
+`icon_foreground.png` is the logo scaled into Android's adaptive-icon safe
+zone. The status-bar notification icon is a white silhouette of the logo in
+`android/app/src/main/res/drawable-*/ic_notification.png`.
