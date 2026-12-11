@@ -1,0 +1,3 @@
+- add support to export task definitions to .json format
+- change color palette of dark mode
+- add support to file based theme selection
