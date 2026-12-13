@@ -23,9 +23,14 @@ Future<void> syncHomeWidget(TaskStore store) async {
     for (var i = 0; i < _slots; i++) {
       final day = DateTime(now.year, now.month, now.day + i);
       final pending = store
-          .tasksOn(day)
-          .where((t) => !store.isDone(t, day))
-          .map((t) => t.title.replaceAll('\n', ' '));
+          .occurrencesOn(day)
+          .where((o) => !store.isDone(o.task, day, o.minutes))
+          .map(
+            (o) => [
+              if (o.minutes != null) formatMinutes(o.minutes!),
+              o.task.title,
+            ].join(' ').replaceAll('\n', ' '),
+          );
       await HomeWidget.saveWidgetData<String>(
         'pending_$i',
         [dayKey(day), ...pending].join('\n'),

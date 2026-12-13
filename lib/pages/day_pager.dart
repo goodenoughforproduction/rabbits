@@ -222,7 +222,7 @@ class DayList extends StatelessWidget {
     return ListenableBuilder(
       listenable: store,
       builder: (context, _) {
-        final tasks = store.tasksOn(day);
+        final tasks = store.occurrencesOn(day);
         // Only today's tasks can be checked or unchecked.
         final editable = day == dateOnly(DateTime.now());
         if (tasks.isEmpty) {
@@ -252,29 +252,33 @@ class DayList extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 96),
           children: [
-            for (final t in tasks)
+            for (final o in tasks)
               BrutalCard(
-                color: store.isDone(t, day) ? Brutal.of(context).done : null,
+                color: store.isDone(o.task, day, o.minutes)
+                    ? Brutal.of(context).done
+                    : null,
                 child: CheckboxListTile(
-                  key: ValueKey('${t.id}|${dayKey(day)}'),
-                  value: store.isDone(t, day),
+                  key: ValueKey('${o.task.id}|${dayKey(day)}|${o.minutes}'),
+                  value: store.isDone(o.task, day, o.minutes),
                   onChanged: editable
-                      ? (v) => store.setDone(t, day, v ?? false)
+                      ? (v) => store.setDone(o.task, day, v ?? false, o.minutes)
                       : null,
                   controlAffinity: ListTileControlAffinity.leading,
                   title: Text(
-                    t.title,
+                    o.minutes == null
+                        ? o.task.title
+                        : '${formatMinutes(o.minutes!)}  ${o.task.title}',
                     style: Brutal.cardTitle.copyWith(
-                      decoration: store.isDone(t, day)
+                      decoration: store.isDone(o.task, day, o.minutes)
                           ? TextDecoration.lineThrough
                           : null,
                       decorationThickness: 3,
                     ),
                   ),
                   subtitle: Text(
-                    t.description.isEmpty
-                        ? t.repeatLabel
-                        : '${t.description}\n${t.repeatLabel}',
+                    o.task.description.isEmpty
+                        ? o.task.repeatLabel
+                        : '${o.task.description}\n${o.task.repeatLabel}',
                   ),
                 ),
               ),

@@ -48,6 +48,7 @@ class BottomNavPill extends StatelessWidget {
                       child: _Item(
                         icon: Icons.settings_outlined,
                         label: 'Settings',
+                        tooltip: 'Settings',
                         onTap: onSettings,
                       ),
                     ),
@@ -70,6 +71,7 @@ class BottomNavPill extends StatelessWidget {
                       child: _Item(
                         icon: Icons.list_alt,
                         label: 'Tasks',
+                        tooltip: 'Manage tasks',
                         onTap: onTasks,
                       ),
                     ),
@@ -85,27 +87,39 @@ class BottomNavPill extends StatelessWidget {
 }
 
 class _Item extends StatelessWidget {
-  const _Item({required this.icon, required this.label, required this.onTap});
+  const _Item({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
+  final String tooltip;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return InkResponse(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 26),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-            ),
-          ],
+    return Tooltip(
+      message: tooltip,
+      child: InkResponse(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 26),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

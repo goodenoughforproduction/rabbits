@@ -324,6 +324,15 @@ class Task {
   }
 }
 
+/// One card on a day's list. Most tasks have one occurrence a day. An hourly
+/// task has one per time in its window, each completed on its own, and
+/// [minutes] holds that time. Other tasks have a null [minutes].
+class Occurrence {
+  const Occurrence(this.task, [this.minutes]);
+  final Task task;
+  final int? minutes;
+}
+
 String encodeTasks(List<Task> tasks) =>
     jsonEncode(tasks.map((t) => t.toJson()).toList());
 
