@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 /// Colors for one brightness of the neobrutalist look: flat saturated colors,
 /// thick outlines, square corners, hard offset shadows with no blur.
 ///
-/// The dark palette follows combination 276 of Sanzo Wada's "A Dictionary of
-/// Color Combinations": Black, Eosine Pink, Yellow Green and Seashell Pink.
-/// Only the raised surface and the dimmed disabled tones are derived.
+/// The dark palette follows the Marathon Bootstrap theme
+/// (notreallyintobaseball.github.io/ai-marathon-boostrap-theme): Void, Panel,
+/// Bone, with Acid, Magenta, Cyan, Success and Danger as accents. Only the
+/// dimmed disabled tones are derived.
 /// Stored as a [ThemeExtension] so widgets read it with [Brutal.of].
 class Brutal extends ThemeExtension<Brutal> {
   const Brutal({
@@ -76,19 +77,19 @@ class Brutal extends ThemeExtension<Brutal> {
 
   static const dark = Brutal(
     brightness: Brightness.dark,
-    ink: Color(0xFFFDD4BD), // Seashell Pink
-    paper: Color(0xFF111314), // Black
-    surface: Color(0xFF1C1F21), // derived: Black, lifted
-    onAccent: Color(0xFF111314), // Black
-    appBar: Color(0xFFF37F94), // Eosine Pink
-    action: Color(0xFFAFD472), // Yellow Green
-    select: Color(0xFFF37F94), // Eosine Pink
-    done: Color(0xFFAFD472), // Yellow Green
-    error: Color(0xFFF15A30), // Peach Red, combination 298
-    disabledFill: Color(0xFF2A2D2F),
-    disabledText: Color(0xFF80817F),
-    disabledOn: Color(0xFF55633A),
-    disabledOff: Color(0xFF23262A),
+    ink: Color(0xFFE8E8E3), // Bone
+    paper: Color(0xFF0A0A0B), // Void
+    surface: Color(0xFF121315), // Panel
+    onAccent: Color(0xFF0A0A0B), // Void
+    appBar: Color(0xFFC8FF00), // Acid
+    action: Color(0xFFFF2A8A), // Magenta
+    select: Color(0xFF00E0FF), // Cyan
+    done: Color(0xFF3DFF9A), // Success
+    error: Color(0xFFFF2A4D), // Danger
+    disabledFill: Color(0xFF1A1C1F), // Panel 2
+    disabledText: Color(0xFF6E7075),
+    disabledOn: Color(0xFF1F6B47), // Success, dimmed
+    disabledOff: Color(0xFF1A1C1F), // Panel 2
   );
 
   /// Card title style without a color. The card sets the text color, so the
