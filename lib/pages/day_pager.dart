@@ -36,6 +36,7 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
   late DateTime _today = dateOnly(DateTime.now());
   late final PageController _controller = PageController(initialPage: _origin);
   int _page = _origin;
+  bool _calendarOpen = false;
 
   @override
   void initState() {
@@ -77,9 +78,53 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
     );
   }
 
-  void _openSettings() => Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => SettingsPage(store: widget.store)),
-  );
+  /// Jumps to the page showing [day] and closes the calendar.
+  void _pickDay(DateTime day) {
+    final days = DateTime.utc(
+      day.year,
+      day.month,
+      day.day,
+    ).difference(DateTime.utc(_today.year, _today.month, _today.day)).inDays;
+    setState(() => _calendarOpen = false);
+    _controller.jumpToPage(_origin + days);
+  }
+
+  Widget _buildCalendar(BuildContext context) {
+    final p = Brutal.of(context);
+    final current = _dayFor(_page);
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.6;
+    return Container(
+      width: double.infinity,
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      decoration: BoxDecoration(
+        color: p.surface,
+        border: Border(bottom: p.border),
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CalendarDatePicker(
+              key: ValueKey(current),
+              initialDate: current,
+              firstDate: DateTime(_today.year - 10),
+              lastDate: DateTime(_today.year + 10, 12, 31),
+              onDateChanged: _pickDay,
+            ),
+            TextButton.icon(
+              onPressed: () => setState(() => _calendarOpen = false),
+              icon: const Icon(Icons.keyboard_arrow_up),
+              label: const Text('Close'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openSettings() => Navigator.of(
+    context,
+  ).push(MaterialPageRoute(builder: (_) => SettingsPage(store: widget.store)));
 
   void _openTasks() => Navigator.of(context).push(
     MaterialPageRoute(
@@ -97,6 +142,11 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
         appBar: AppBar(
           title: Text(_title(offset, _dayFor(_page))),
           actions: [
+            IconButton(
+              tooltip: _calendarOpen ? 'Hide calendar' : 'Show calendar',
+              icon: const Icon(Icons.calendar_month),
+              onPressed: () => setState(() => _calendarOpen = !_calendarOpen),
+            ),
             if (offset != 0)
               IconButton(
                 tooltip: 'Back to today',
@@ -121,11 +171,25 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
             ],
           ],
         ),
-        body: PageView.builder(
-          controller: _controller,
-          onPageChanged: (p) => setState(() => _page = p),
-          itemBuilder: (context, page) =>
-              DayList(store: widget.store, day: _dayFor(page)),
+        body: Column(
+          children: [
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: _calendarOpen
+                  ? _buildCalendar(context)
+                  : const SizedBox(width: double.infinity),
+            ),
+            Expanded(
+              child: PageView.builder(
+                controller: _controller,
+                onPageChanged: (p) => setState(() => _page = p),
+                itemBuilder: (context, page) =>
+                    DayList(store: widget.store, day: _dayFor(page)),
+              ),
+            ),
+          ],
         ),
         bottomNavigationBar: bottom
             ? BottomNavPill(
