@@ -98,6 +98,7 @@ String _payload(Task t, String day, int minutes) => jsonEncode({
   't': t.id,
   'd': day,
   'm': minutes,
+  'h': t.kind == RepeatKind.hourly,
   'n': t.title,
   'b': t.description,
 });
@@ -132,16 +133,20 @@ Future<void> _handleResponse(NotificationResponse r, TaskStore? store) async {
   final day = data['d'] as String;
   final plugin = FlutterLocalNotificationsPlugin();
   final id = _idForOccurrence(taskId, day, (data['m'] as int?) ?? 0);
+  // Hourly occurrences are completed per hour.
+  final slot = data['h'] == true ? data['m'] as int? : null;
 
   if (action == _doneAction) {
     if (store != null) {
       final task = store.tasks.where((t) => t.id == taskId).firstOrNull;
-      if (task != null) await store.setDone(task, DateTime.parse(day), true);
+      if (task != null) {
+        await store.setDone(task, DateTime.parse(day), true, slot);
+      }
     } else {
       final prefs = await SharedPreferences.getInstance();
       await prefs.reload();
       final done = (prefs.getStringList(TaskStore.doneKey) ?? []).toSet()
-        ..add(TaskStore.completionKey(taskId, day));
+        ..add(TaskStore.completionKey(taskId, day, slot));
       await prefs.setStringList(TaskStore.doneKey, done.toList());
       await syncHomeWidget(TaskStore(prefs));
     }
@@ -264,12 +269,14 @@ class Reminders {
       final day = DateTime(now.year, now.month, now.day + i);
       final key = dayKey(day);
       for (final t in store.tasksOn(day)) {
-        if (store.isDone(t, day)) continue;
         for (final m in t.reminderTimes(
           day,
           store.taskableStart,
           store.taskableEnd,
         )) {
+          // Hourly tasks are completed once per hour.
+          final slot = t.kind == RepeatKind.hourly ? m : null;
+          if (store.isDone(t, day, slot)) continue;
           final at = tz.TZDateTime(
             tz.local,
             day.year,
@@ -303,6 +310,12 @@ class Reminders {
     if (payload == null) return false;
     final d = jsonDecode(payload) as Map<String, dynamic>;
     return !store.tasks.any((t) => t.id == d['t']) ||
-        store.isDoneKey(TaskStore.completionKey(d['t'], d['d']));
+        store.isDoneKey(
+          TaskStore.completionKey(
+            d['t'],
+            d['d'],
+            d['h'] == true ? d['m'] as int? : null,
+          ),
+        );
   }
 }

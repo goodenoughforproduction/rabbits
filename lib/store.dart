@@ -28,7 +28,8 @@ class TaskStore extends ChangeNotifier {
 
   /// Completion entry for [taskId] on [day]. Shared with the background
   /// notification handler, which writes to preferences directly.
-  static String completionKey(String taskId, String day) => '$taskId|$day';
+  static String completionKey(String taskId, String day, [int? minutes]) =>
+      minutes == null ? '$taskId|$day' : '$taskId|$day@$minutes';
 
   final SharedPreferences _prefs;
   List<Task> tasks = [];
@@ -95,11 +96,41 @@ class TaskStore extends ChangeNotifier {
 
   bool isDoneKey(String key) => _done.contains(key);
 
-  bool isDone(Task t, DateTime day) =>
-      _done.contains(completionKey(t.id, dayKey(day)));
+  /// Cards for [day]: [tasksOn] with each hourly task split into one
+  /// occurrence per hour. Ordered by time, untimed last, ties by creation.
+  List<Occurrence> occurrencesOn(DateTime day) {
+    final list = <(int, int, Occurrence)>[]; // (time, task index, occurrence)
+    for (var i = 0; i < tasks.length; i++) {
+      final t = tasks[i];
+      if (!t.occursOn(day)) continue;
+      final times = t.kind == RepeatKind.hourly
+          ? t.hourlyTimes(taskableStart, taskableEnd)
+          : const <int>[];
+      if (times.isEmpty) {
+        list.add((
+          t.sortKey(day, taskableStart, taskableEnd),
+          i,
+          Occurrence(t),
+        ));
+      } else {
+        for (final m in times) {
+          list.add((m, i, Occurrence(t, m)));
+        }
+      }
+    }
+    list.sort((a, b) {
+      final c = a.$1.compareTo(b.$1);
+      return c != 0 ? c : a.$2.compareTo(b.$2);
+    });
+    return [for (final e in list) e.$3];
+  }
 
-  Future<void> setDone(Task t, DateTime day, bool value) async {
-    final key = completionKey(t.id, dayKey(day));
+  /// [minutes] selects one occurrence of an hourly task.
+  bool isDone(Task t, DateTime day, [int? minutes]) =>
+      _done.contains(completionKey(t.id, dayKey(day), minutes));
+
+  Future<void> setDone(Task t, DateTime day, bool value, [int? minutes]) async {
+    final key = completionKey(t.id, dayKey(day), minutes);
     value ? _done.add(key) : _done.remove(key);
     notifyListeners();
     await _prefs.setStringList(doneKey, _done.toList());
