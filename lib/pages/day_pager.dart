@@ -4,6 +4,7 @@ import '../models.dart';
 import '../reminders.dart';
 import '../store.dart';
 import '../theme.dart';
+import 'bottom_nav.dart';
 import 'manage_tasks_page.dart';
 import 'settings_page.dart';
 import 'task_flow/details_page.dart';
@@ -76,55 +77,72 @@ class _DayPagerState extends State<DayPager> with WidgetsBindingObserver {
     );
   }
 
+  void _openSettings() => Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => SettingsPage(store: widget.store)),
+  );
+
+  void _openTasks() => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => ManageTasks(store: widget.store, onEdit: _edit),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final offset = _page - _origin;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(_title(offset, _dayFor(_page))),
-        actions: [
-          if (offset != 0)
-            IconButton(
-              tooltip: 'Back to today',
-              icon: const Icon(Icons.today),
-              onPressed: () => _controller.animateToPage(
-                _origin,
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
+    return ValueListenableBuilder<bool>(
+      valueListenable: widget.store.navAtBottom,
+      builder: (context, bottom, _) => Scaffold(
+        extendBody: bottom,
+        appBar: AppBar(
+          title: Text(_title(offset, _dayFor(_page))),
+          actions: [
+            if (offset != 0)
+              IconButton(
+                tooltip: 'Back to today',
+                icon: const Icon(Icons.today),
+                onPressed: () => _controller.animateToPage(
+                  _origin,
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                ),
               ),
-            ),
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => SettingsPage(store: widget.store),
+            if (!bottom) ...[
+              IconButton(
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: _openSettings,
               ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Manage tasks',
-            icon: const Icon(Icons.list_alt),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ManageTasks(store: widget.store, onEdit: _edit),
+              IconButton(
+                tooltip: 'Manage tasks',
+                icon: const Icon(Icons.list_alt),
+                onPressed: _openTasks,
               ),
-            ),
-          ),
-        ],
-      ),
-      body: PageView.builder(
-        controller: _controller,
-        onPageChanged: (p) => setState(() => _page = p),
-        itemBuilder: (context, page) =>
-            DayList(store: widget.store, day: _dayFor(page)),
-      ),
-      floatingActionButton: BrutalShadow(
-        child: FloatingActionButton(
-          tooltip: 'New task',
-          onPressed: _edit,
-          child: const Icon(Icons.add, size: 30),
+            ],
+          ],
         ),
+        body: PageView.builder(
+          controller: _controller,
+          onPageChanged: (p) => setState(() => _page = p),
+          itemBuilder: (context, page) =>
+              DayList(store: widget.store, day: _dayFor(page)),
+        ),
+        bottomNavigationBar: bottom
+            ? BottomNavPill(
+                onSettings: _openSettings,
+                onTasks: _openTasks,
+                onNewTask: _edit,
+              )
+            : null,
+        floatingActionButton: bottom
+            ? null
+            : BrutalShadow(
+                child: FloatingActionButton(
+                  tooltip: 'New task',
+                  onPressed: _edit,
+                  child: const Icon(Icons.add, size: 30),
+                ),
+              ),
       ),
     );
   }
