@@ -24,6 +24,7 @@ class TaskStore extends ChangeNotifier {
   static const _taskableStartKey = 'taskableStart';
   static const _taskableEndKey = 'taskableEnd';
   static const _themeModeKey = 'themeMode';
+  static const _navAtBottomKey = 'navAtBottom';
 
   /// Completion entry for [taskId] on [day]. Shared with the background
   /// notification handler, which writes to preferences directly.
@@ -43,6 +44,17 @@ class TaskStore extends ChangeNotifier {
   Future<void> setThemeMode(ThemeMode mode) async {
     themeMode.value = mode;
     await _prefs.setString(_themeModeKey, mode.name);
+  }
+
+  /// Whether the Settings, Tasks and New task buttons sit in a floating
+  /// bottom bar instead of the top app bar.
+  late final ValueNotifier<bool> navAtBottom = ValueNotifier(
+    _prefs.getBool(_navAtBottomKey) ?? true,
+  );
+
+  Future<void> setNavAtBottom(bool value) async {
+    navAtBottom.value = value;
+    await _prefs.setBool(_navAtBottomKey, value);
   }
 
   /// Hours in which tasks can be done, as minutes after midnight. Hourly

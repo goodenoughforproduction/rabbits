@@ -47,6 +47,29 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
             ),
+            const ListTile(title: Text('Navigation bar')),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: ValueListenableBuilder<bool>(
+                valueListenable: store.navAtBottom,
+                builder: (context, bottom, _) => SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(
+                      value: false,
+                      icon: Icon(Icons.vertical_align_top),
+                      label: Text('Top'),
+                    ),
+                    ButtonSegment(
+                      value: true,
+                      icon: Icon(Icons.vertical_align_bottom),
+                      label: Text('Bottom'),
+                    ),
+                  ],
+                  selected: {bottom},
+                  onSelectionChanged: (s) => store.setNavAtBottom(s.first),
+                ),
+              ),
+            ),
             const ListTile(
               title: Text('Taskable hours'),
               subtitle: Text(
